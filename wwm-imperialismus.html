@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wer wird Millionär? – Imperialismus</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Arial,Helvetica,sans-serif;color:#fff;background:radial-gradient(circle at 50% 30%,#1b2a8a 0%,#0a0e3d 55%,#02031a 100%)}
+#app{max-width:1100px;margin:0 auto;padding:16px;display:grid;grid-template-columns:1fr 220px;gap:16px}
+h1{grid-column:1/-1;text-align:center;margin:4px 0;font-size:1.6rem;letter-spacing:1px;color:#ffd24a;text-shadow:0 0 12px #3b5bff}
+.sub{grid-column:1/-1;text-align:center;margin:0 0 6px;color:#b9c3ff;font-size:.95rem}
+#main{display:flex;flex-direction:column;gap:14px}
+.box{background:linear-gradient(#10186b,#080c3a);border:2px solid #c9d2ff;border-radius:40px;padding:18px 28px;text-align:center;font-size:1.2rem;line-height:1.4}
+#q{min-height:96px;display:flex;align-items:center;justify-content:center}
+#answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ans{background:linear-gradient(#10186b,#080c3a);border:2px solid #c9d2ff;border-radius:30px;padding:14px 20px;color:#fff;font-size:1.05rem;text-align:left;cursor:pointer;min-height:56px}
+.ans b{color:#ffa31a;margin-right:8px}
+.ans:hover:not(:disabled){border-color:#ffa31a}
+.ans.sel{background:#e08a00;border-color:#ffd24a}.ans.sel b{color:#fff}
+.ans.ok{background:#1a9a36;border-color:#8dff9f}.ans.ok b{color:#fff}
+.ans.bad{background:#c0222c;border-color:#ff9a9f}.ans.bad b{color:#fff}
+.ans.gone{visibility:hidden}
+.ans:disabled{cursor:default}
+.bar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+button.btn{background:#ffd24a;color:#10186b;border:0;border-radius:24px;padding:11px 22px;font-size:1rem;font-weight:700;cursor:pointer}
+button.btn.sec{background:transparent;color:#ffd24a;border:2px solid #ffd24a}
+button.btn:disabled{opacity:.35;cursor:default}
+.joker{width:76px;height:50px;border-radius:50%;border:2px solid #ffd24a;background:#0a0e3d;color:#ffd24a;font-weight:700;cursor:pointer}
+.joker:disabled{opacity:.3;text-decoration:line-through;cursor:default}
+#ladder{list-style:none;margin:0;padding:10px;background:#080c3a;border:2px solid #c9d2ff;border-radius:16px;display:flex;flex-direction:column-reverse;gap:3px;align-self:start}
+#ladder li{display:flex;justify-content:space-between;padding:4px 10px;border-radius:8px;font-size:.9rem;color:#ffa31a}
+#ladder li.safe{color:#fff;font-weight:700}
+#ladder li.now{background:#e08a00;color:#fff}
+#ladder li.done{color:#6d77c9}
+#msg{min-height:1.4em;text-align:center;color:#ffd24a}
+#poll{display:flex;gap:14px;justify-content:center;align-items:flex-end;height:110px}
+#poll div{width:46px;text-align:center;font-size:.85rem}
+#poll i{display:block;background:#ffa31a;margin-bottom:3px}
+.screen{grid-column:1/-1;text-align:center;padding:30px 10px}
+.screen h2{font-size:2rem;color:#ffd24a;margin:0 0 12px}
+.screen p{max-width:640px;margin:8px auto;line-height:1.5;color:#dfe4ff}
+.hide{display:none!important}
+@media(max-width:760px){#app{grid-template-columns:1fr}#ladder{flex-direction:row;flex-wrap:wrap;justify-content:center;order:-1}#ladder li{font-size:.7rem;padding:2px 5px}#answers{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="app">
+<h1>WER WIRD MILLIONÄR?</h1>
+<p class="sub">Spezial: Imperialismus – Der Wettlauf um die Welt</p>
+
+<div id="start" class="screen">
+<h2>Willkommen!</h2>
+<p>Beantworte 15 Fragen zum Dossier «Imperialismus» und steige von CHF 50 bis zur Million auf. Bei CHF 1’000 und CHF 32’000 sind Sicherheitsstufen: Dort fällst du bei einer falschen Antwort nicht tiefer.</p>
+<p>Du hast zwei Joker: <b>50:50</b> und <b>Publikum</b>. Bei jedem Spiel kommen andere Fragen aus dem Fragenpool. Du kannst jederzeit aufhören und den aktuellen Betrag mitnehmen.</p>
+<p><button class="btn" id="go">Spiel starten</button></p>
+</div>
+
+<div id="main" class="hide">
+<div class="box" id="q"></div>
+<div id="answers"></div>
+<div id="poll"></div>
+<div id="msg"></div>
+<div class="bar">
+<button class="joker" id="j5" title="50:50">50:50</button>
+<button class="joker" id="jp" title="Publikumsjoker">Publikum</button>
+<button class="btn" id="lock" disabled>Endgültige Antwort</button>
+<button class="btn sec" id="quit">Aufhören</button>
+</div>
+</div>
+<ol id="ladder" class="hide"></ol>
+
+<div id="end" class="screen hide"><h2 id="eh"></h2><p id="et"></p><p><button class="btn" id="again">Nochmals spielen</button></p></div>
+</div>
+
+<script>
+const MONEY=[50,100,200,300,500,1000,2000,4000,8000,16000,32000,64000,125000,500000,1000000];
+const SAFE=[5,10]; // Index: CHF 1'000 und CHF 32'000
+const fmt=n=>"CHF "+n.toString().replace(/\B(?=(\d{3})+(?!\d))/g,"’");
+/* Fragenpool: pro Stufe 2 Fragen. Format: [Frage, richtige Antwort, falsch1, falsch2, falsch3] */
+const POOL=[
+[["Welche Entwicklung veränderte ab etwa 1850 Europa durch Dampfmaschinen, Fabriken und Eisenbahnen?","Die Industrialisierung","Die Reformation","Die Aufklärung","Die Völkerwanderung"],
+ ["Welcher Rohstoff wurde für die Herstellung von Stoffen in Textilfabriken gebraucht?","Baumwolle","Kupfer","Eisenerz","Palmöl"]],
+[["Wofür brauchte die Industrie Kautschuk?","Für Reifen und Kabel","Für Seife","Für Stahlträger","Für Backwaren"],
+ ["Wofür brauchte man Kupfer?","Für elektrische Leitungen","Für Stoffe","Für Seife","Für Reifen"]],
+[["Welche Stadt war 1884/85 Gastgeberin der Kongokonferenz?","Berlin","Paris","London","Brüssel"],
+ ["Vom lateinischen Wort «imperium» stammt der Begriff «Imperialismus». Was bedeutet «imperium»?","Herrschaft, Befehlsgewalt","Handel","Freiheit","Reise"]],
+[["In welcher Zeit erlebte Europa den sogenannten «Hochimperialismus»?","Etwa 1870 bis 1914","Etwa 1750 bis 1800","Etwa 1918 bis 1939","Etwa 1950 bis 1990"],
+ ["Welche zwei afrikanischen Länder blieben bis 1914 unabhängig?","Äthiopien und Liberia","Ägypten und Libyen","Nigeria und Ghana","Marokko und Algerien"]],
+[["Was bedeutet der Ausdruck «Scramble for Africa»?","Wettlauf um Afrika","Reise durch Afrika","Handel mit Afrika","Befreiung Afrikas"],
+ ["Wer sass 1884/85 bei der Kongokonferenz nicht am Verhandlungstisch?","Vertreter aus Afrika","Vertreter Deutschlands","Vertreter Frankreichs","Vertreter Grossbritanniens"]],
+[["Wie viele Staaten nahmen an der Kongokonferenz in Berlin teil?","14","6","9","20"],
+ ["Welches Gebiet erklärte König Leopold II. 1885 zu seinem persönlichen Privatbesitz?","Den Kongo","Algerien","Namibia","Ägypten"]],
+[["Welche europäische Macht kontrollierte um 1914 Algerien?","Frankreich","Italien","Portugal","Belgien"],
+ ["Wer forderte für Deutschland einen «Platz an der Sonne»?","Kaiser Wilhelm II.","Otto von Bismarck","König Leopold II.","Napoleon"]],
+[["Welche Interessensart gehört NICHT zu den vier Arten von Interessen der Kolonialmächte?","Sportliche Interessen","Wirtschaftliche Interessen","Ideologische Interessen","Militärische Interessen"],
+ ["Welches Land betonte die «mission civilisatrice», also die Vorstellung, Kolonisierten Sprache, Kultur und Religion zu «bringen»?","Frankreich","Belgien","Deutschland","Grossbritannien"]],
+[["Welches Land sicherte vor allem den Seeweg nach Indien und baute auf den Handel?","Grossbritannien","Frankreich","Belgien","Das Deutsche Kaiserreich"],
+ ["In welchem Jahr wurde das Deutsche Kaiserreich geeint?","1871","1848","1884","1900"]],
+[["Welches Bündnis bestand aus Deutschland, Österreich-Ungarn und Italien?","Der Dreibund","Die Triple Entente","Die Heilige Allianz","Der Rheinbund"],
+ ["Aus welchen Ländern bestand die Triple Entente?","Frankreich, Russland, Grossbritannien","Deutschland, Russland, Italien","Frankreich, Italien, Österreich-Ungarn","Grossbritannien, Deutschland, Belgien"]],
+[["Zwischen welchen Ländern wurde um die Vorherrschaft zur See gerüstet (Flottenbau)?","Grossbritannien und Deutschland","Frankreich und Russland","Italien und Belgien","Portugal und Spanien"],
+ ["Wann fanden die beiden Marokkokrisen statt?","1905 und 1911","1884 und 1885","1870 und 1914","1912 und 1913"]],
+[["Welche zwei Staaten standen sich in den Marokkokrisen fast kriegerisch gegenüber?","Deutschland und Frankreich","Grossbritannien und Russland","Belgien und Italien","Österreich-Ungarn und Serbien"],
+ ["In welchem Zeitraum fanden die Balkankriege statt?","1912/13","1905","1884/85","1914"]],
+[["Wann wurde Thronfolger Franz Ferdinand in Sarajevo erschossen?","28. Juni 1914","1. August 1914","28. Juli 1914","11. November 1918"],
+ ["Wer erschoss Franz Ferdinand und seine Frau in Sarajevo?","Ein serbischer Nationalist","Ein russischer Soldat","Ein deutscher Offizier","Ein französischer Anarchist"]],
+[["Warum trat Grossbritannien in den Krieg ein?","Weil Deutschland durch das neutrale Belgien marschierte","Weil Frankreich Marokko eroberte","Weil Italien den Dreibund verliess","Weil Serbien Grossbritannien angriff"],
+ ["Was versteht man unter dem «Auslöser» eines Ereignisses?","Den unmittelbaren Anlass","Die tieferliegende Ursache","Den Friedensvertrag","Das Bündnis der Staaten"]],
+[["Was geschah in der Julikrise direkt nach dem Ultimatum an Serbien?","Österreich-Ungarn erklärte Serbien den Krieg","Deutschland erklärte Frankreich den Krieg","Grossbritannien trat in den Krieg ein","Italien mobilisierte"],
+ ["Welchen Ländern erklärte Deutschland in der Julikrise den Krieg?","Russland und Frankreich","Serbien und Belgien","Grossbritannien und Italien","Serbien und Russland"]]
+];
+let lvl,cur,chosen,used={j5:0,jp:0},order;
+const $=id=>document.getElementById(id);
+function last(){try{return JSON.parse(localStorage.getItem("wwmImp")||"[]")}catch(e){return[]}}
+function save(a){try{localStorage.setItem("wwmImp",JSON.stringify(a))}catch(e){}}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function start(){
+  const prev=last(),pick=[];
+  POOL.forEach((p,i)=>{let k=Math.floor(Math.random()*p.length);if(p.length>1&&prev[i]===k)k=1-k;pick.push(k)});
+  save(pick);order=pick;lvl=0;used={j5:0,jp:0};
+  ["start","end"].forEach(i=>$(i).classList.add("hide"));
+  ["main","ladder"].forEach(i=>$(i).classList.remove("hide"));
+  buildLadder();show();
+}
+function buildLadder(){
+  $("ladder").innerHTML=MONEY.map((m,i)=>`<li id="l${i}" class="${SAFE.includes(i)?"safe":""}"><span>${i+1}</span><span>${fmt(m)}</span></li>`).join("");
+}
+function show(){
+  const d=POOL[lvl][order[lvl]];
+  cur={q:d[0],opts:shuffle(d.slice(1).map((t,i)=>({t,ok:i===0}))),gone:[]};
+  chosen=null;
+  $("q").textContent=`Frage ${lvl+1} für ${fmt(MONEY[lvl])}: ${cur.q}`;
+  $("answers").innerHTML=cur.opts.map((o,i)=>`<button class="ans" data-i="${i}"><b>${"ABCD"[i]}:</b>${o.t}</button>`).join("");
+  document.querySelectorAll(".ans").forEach(b=>b.onclick=()=>pickAns(+b.dataset.i));
+  $("poll").innerHTML="";$("msg").textContent="";
+  $("lock").disabled=true;$("quit").disabled=false;
+  $("j5").disabled=!!used.j5;$("jp").disabled=!!used.jp;
+  document.querySelectorAll("#ladder li").forEach((li,i)=>{li.classList.toggle("now",i===lvl);li.classList.toggle("done",i<lvl)});
+}
+function pickAns(i){
+  if(cur.gone.includes(i))return;
+  chosen=i;
+  document.querySelectorAll(".ans").forEach((b,k)=>b.classList.toggle("sel",k===i));
+  $("lock").disabled=false;
+}
+function j5(){
+  used.j5=1;$("j5").disabled=true;
+  const wrong=shuffle(cur.opts.map((o,i)=>i).filter(i=>!cur.opts[i].ok)).slice(0,2);
+  cur.gone=wrong;
+  wrong.forEach(i=>document.querySelectorAll(".ans")[i].classList.add("gone"));
+  if(wrong.includes(chosen)){chosen=null;$("lock").disabled=true;document.querySelectorAll(".ans").forEach(b=>b.classList.remove("sel"))}
+}
+function jp(){
+  used.jp=1;$("jp").disabled=true;
+  const alive=cur.opts.map((o,i)=>i).filter(i=>!cur.gone.includes(i));
+  const right=cur.opts.findIndex(o=>o.ok);
+  let main=Math.max(35,Math.round(85-lvl*3.5+(Math.random()*10-5)));
+  if(alive.length===2)main=Math.min(95,main+15);
+  let rest=100-main;const v={};
+  const others=alive.filter(i=>i!==right);
+  others.forEach((i,k)=>{const s=k===others.length-1?rest:Math.round(rest*Math.random()*.7);v[i]=s;rest-=s});
+  v[right]=main;
+  $("poll").innerHTML=alive.map(i=>`<div><i style="height:${v[i]}px"></i>${"ABCD"[i]}<br>${v[i]}%</div>`).join("");
+}
+function lock(){
+  if(chosen===null)return;
+  const btns=document.querySelectorAll(".ans");
+  btns.forEach(b=>b.disabled=true);
+  ["lock","quit","j5","jp"].forEach(i=>$(i).disabled=true);
+  const right=cur.opts.findIndex(o=>o.ok);
+  btns[right].classList.add("ok");
+  if(chosen===right){
+    $("msg").textContent="Richtig!";
+    setTimeout(()=>{if(lvl===14)finish(true,MONEY[14]);else{lvl++;show()}},1500);
+  }else{
+    btns[chosen].classList.remove("sel");btns[chosen].classList.add("bad");
+    $("msg").textContent="Leider falsch.";
+    const safeIdx=[...SAFE].reverse().find(s=>s<lvl);
+    setTimeout(()=>finish(false,safeIdx===undefined?0:MONEY[safeIdx]),2200);
+  }
+}
+function quit(){finish(null,lvl===0?0:MONEY[lvl-1])}
+function finish(won,amount){
+  ["main","ladder"].forEach(i=>$(i).classList.add("hide"));
+  $("end").classList.remove("hide");
+  $("eh").textContent=won===true?"MILLIONÄR! 🎉":won===false?"Ausgeschieden":"Du hast aufgehört";
+  $("et").textContent=(won===true?"Du hast alle 15 Fragen richtig beantwortet! ":won===false?`Du bist bei Frage ${lvl+1} gescheitert. `:`Du hast bei Frage ${lvl+1} aufgehört. `)+`Dein Gewinn: ${fmt(amount)}.`;
+}
+$("go").onclick=start;$("again").onclick=start;
+$("j5").onclick=j5;$("jp").onclick=jp;$("lock").onclick=lock;$("quit").onclick=quit;
+</script>
+</body>
+</html>
